@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTMX Hybrid Rendering Demo</title>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'fade-in': 'fadeIn 0.3s ease-in-out',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                        'pulse-slow': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                🚀 HTMX Hybrid Rendering Demo
+            </h1>
+            <p class="text-gray-600 mb-4">
+                Server-side initial hydration + HTMX dynamic updates
+            </p>
+            <div class="inline-flex items-center bg-white rounded-lg px-4 py-2 shadow-sm">
+                <span class="text-sm text-gray-500 mr-2">Last updated:</span>
+                <span class="font-mono text-sm text-indigo-600">{timestamp}</span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Search Section -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                        🔍 Live Search
+                    </h2>
+                    <form hx-post="/search" 
+                          hx-target="#search-results" 
+                          hx-trigger="input delay:300ms"
+                          class="space-y-4">
+                        <input type="text" 
+                               name="query" 
+                               placeholder="Search todos..."
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200">
+                    </form>
+                    <div id="search-results" class="mt-4">
+                        {#include searchResults.html results=todos query="" /}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Todo Management -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                        ✅ Todo Management
+                    </h2>
+                    
+                    <!-- Add Todo Form -->
+                    <form hx-post="/todos" 
+                          hx-target="#todo-list" 
+                          hx-swap="outerHTML"
+                          hx-on::after-request="this.reset()"
+                          class="mb-6">
+                        <div class="flex gap-2">
+                            <input type="text" 
+                                   id="todo-input"
+                                   name="text" 
+                                   placeholder="Add a new todo..."
+                                   required
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                            <button type="submit" 
+                                    class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors duration-200 font-medium">
+                                Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Todo List -->
+                    <div id="todo-list">
+                        {#include todoList.html todos=todos /}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div class="mt-8">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800 flex items-center">
+                        🔔 Live Notifications
+                        <span id="ws-status" class="ml-2 text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-800">
+                            Connecting...
+                        </span>
+                    </h2>
+                    <button onclick="clearNotifications()" 
+                            class="px-4 py-2 text-sm bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 transition-colors duration-200">
+                        Clear All
+                    </button>
+                </div>
+                <div id="notifications" class="space-y-2 max-h-64 overflow-y-auto">
+                    <div class="text-center py-8 text-gray-500">
+                        <div class="text-4xl mb-2">🔔</div>
+                        <p>Connecting to live notifications...</p>
+                        <p class="text-xs mt-1">WebSocket-powered real-time updates!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-gray-500">
+            <p class="text-sm">
+                Built with <span class="text-red-500">❤️</span> using 
+                <strong>Quarkus</strong>, <strong>HTMX</strong>, and <strong>Tailwind CSS</strong>
+            </p>
+            <p class="text-xs mt-2">
+                Initial page load: Server-side rendered | Dynamic updates: HTMX fragments
+            </p>
+        </footer>
+    </div>
+
+    <!-- HTMX Indicators -->
+    <div id="htmx-indicator" class="htmx-indicator fixed top-4 right-4">
+        <div class="bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-lg animate-pulse-slow">
+            <span class="flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Loading...
+            </span>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection for live notifications
+        let ws = null;
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = protocol + '//' + window.location.host + '/ws/notifications';
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function(event) {
+                console.log('WebSocket connected');
+                updateConnectionStatus('connected', 'Connected');
+                reconnectAttempts = 0;
+            };
+            
+            ws.onmessage = function(event) {
+                // Handle OOB updates from WebSocket
+                const notificationHtml = event.data;
+                const notificationsContainer = document.getElementById('notifications');
+                
+                // If container is showing "Connecting..." message, clear it
+                if (notificationsContainer.innerHTML.includes('Connecting to live notifications')) {
+                    notificationsContainer.innerHTML = '';
+                }
+                
+                // Prepend the new notification
+                notificationsContainer.insertAdjacentHTML('afterbegin', notificationHtml);
+                
+                // Keep only last 10 notifications
+                const notifications = notificationsContainer.children;
+                if (notifications.length > 10) {
+                    notificationsContainer.removeChild(notifications[notifications.length - 1]);
+                }
+                
+                // Scroll to top to show new notification
+                notificationsContainer.scrollTop = 0;
+            };
+            
+            ws.onclose = function(event) {
+                console.log('WebSocket disconnected');
+                updateConnectionStatus('disconnected', 'Disconnected');
+                
+                // Attempt to reconnect
+                if (reconnectAttempts < maxReconnectAttempts) {
+                    reconnectAttempts++;
+                    setTimeout(connectWebSocket, 2000 * reconnectAttempts);
+                }
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                updateConnectionStatus('error', 'Error');
+            };
+        }
+
+        function updateConnectionStatus(status, text) {
+            const statusElement = document.getElementById('ws-status');
+            if (statusElement) {
+                statusElement.textContent = text;
+                statusElement.className = `ml-2 text-xs px-2 py-1 rounded-full ${
+                    status === 'connected' ? 'bg-green-100 text-green-800' :
+                    status === 'disconnected' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-red-100 text-red-800'
+                }`;
+            }
+        }
+
+        function clearNotifications() {
+            const notificationsContainer = document.getElementById('notifications');
+            notificationsContainer.innerHTML = `
+                <div class="text-center py-8 text-gray-500">
+                    <div class="text-4xl mb-2">🔔</div>
+                    <p>Notifications cleared</p>
+                    <p class="text-xs mt-1">Waiting for new updates...</p>
+                </div>
+            `;
+        }
+
+        // Add smooth animations for HTMX swaps
+        document.body.addEventListener('htmx:afterSwap', function(evt) {
+            if (evt.detail.target.classList.contains('animate-fade-in')) {
+                evt.detail.target.style.animation = 'fadeIn 0.3s ease-in-out';
+            }
+        });
+
+        // Handle form submission and focus management
+        document.body.addEventListener('htmx:afterRequest', function(evt) {
+            // If this was a todo form submission, refocus the input
+            if (evt.detail.xhr.responseURL.includes('/todos') && evt.detail.xhr.method === 'POST') {
+                setTimeout(function() {
+                    const input = document.getElementById('todo-input');
+                    if (input) {
+                        input.focus();
+                    }
+                }, 100);
+            }
+        });
+
+        // Initialize WebSocket connection when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            connectWebSocket();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{#if todos.size > 0}
+    <div id="todo-list" class="space-y-3">
+        {#for todo in todos}
+            <div id="todo-{todo.id}" class="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors duration-200 animate-fade-in">
+                <div class="flex items-center space-x-3">
+                    <button hx-put="/todos/{todo.id}/toggle"
+                            hx-target="#todo-{todo.id}"
+                            hx-swap="outerHTML"
+                            class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-200 {todo.completed ? 'bg-green-500 border-green-500 text-white' : 'border-gray-300 hover:border-indigo-500'}">
+                        {#if todo.completed}
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                            </svg>
+                        {/if}
+                    </button>
+                    <span class="text-gray-800 {todo.completed ? 'line-through text-gray-500' : ''}">
+                        {todo.text}
+                    </span>
+                </div>
+                <button hx-delete="/todos/{todo.id}"
+                        hx-target="#todo-{todo.id}"
+                        hx-swap="outerHTML"
+                        hx-confirm="Are you sure you want to delete this todo?"
+                        class="text-red-500 hover:text-red-700 transition-colors duration-200 p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </button>
+            </div>
+        {/for}
+    </div>
+{#else}
+    <div id="todo-list" class="text-center py-12 text-gray-500">
+        <div class="text-6xl mb-4">📝</div>
+        <h3 class="text-lg font-medium mb-2">No todos yet</h3>
+        <p class="text-sm">Add your first todo above to get started!</p>
+    </div>
+{/if}

@@ -1,0 +1,15 @@
+{#if notifications.size > 0}
+    <div class="space-y-2 max-h-64 overflow-y-auto">
+        {#for notification in notifications}
+            <div class="p-3 bg-blue-50 border-l-4 border-blue-400 rounded-r-lg animate-slide-in">
+                <p class="text-sm text-blue-800">{notification}</p>
+            </div>
+        {/for}
+    </div>
+{#else}
+    <div class="text-center py-8 text-gray-500">
+        <div class="text-4xl mb-2">🔔</div>
+        <p>No notifications yet</p>
+        <p class="text-xs mt-1">Interact with the app to see live updates!</p>
+    </div>
+{/if}
